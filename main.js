@@ -15,6 +15,7 @@ const store = {
 const DEF = { labels: 'ko', hand: 'B', other: true, mnum: true, fing: true, follow: true, theme: 'auto', zoom: innerWidth < 640 ? 0.95 : 1.15, speed: 1, metro: false, countIn: true, view: innerWidth >= 900, song: 's0' };
 const st = { ...DEF, ...store.get('pp-settings', {}) };
 const saveSt = () => store.set('pp-settings', st);
+if (innerWidth < 640) st.view = false; // 휴대폰은 항상 설정을 접은 채로 시작
 let lib = store.get('pp-library', []); // [{id, raw, saved}]
 // 저장소에 함께 올려 둔 악보 데이터 파일(같은 폴더). 파일을 추가하면 여기에 한 줄 더 적는다.
 const REPO_SONGS = [{ file: 'winter kid', title: '겨울아이' }];
