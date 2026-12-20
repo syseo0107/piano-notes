@@ -2,25 +2,22 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1d22">
 <title>사진 악보 피아노</title>
 <meta name="claude:search" content="피아노 악보 사진을 올리면 Claude가 음표를 읽어 오선보 위 음표마다 계이름(도레미)과 음명(C4)을 붙여 주는 피아노 연습 앱입니다. 재생하면 음표와 아래 가상 건반이 함께 빛나고, 템포·연습 속도·구간 반복·메트로놈·카운트인을 조절할 수 있습니다. 오른손과 왼손을 색으로 나누고 한 손만 볼 수 있으며, 흰 종이·웜페이퍼·어두운 화면과 연주 집중 모드를 지원합니다. 악보 리더, 독보 도우미, 계이름 악보라고도 부릅니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Music&display=swap">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="app.css">
 </head>
 <body data-paper="auto">
 <div class="app">
  <header class="top">
   <h1>사진 악보 피아노</h1>
   <label class="songSel"><span class="vh">곡 선택</span><select id="song"></select></label>
-  <button id="bImport" class="pri">사진으로 악보 불러오기</button>
+  <button id="bImport" class="pri"><span class="long">사진으로 </span>악보 불러오기</button>
   <button id="bPhotos" hidden aria-pressed="false">사진 같이 보기</button>
-  <span class="grow"></span>
-  <label><span class="vh">화면</span><select id="theme" aria-label="화면 테마">
-   <option value="auto">화면: 자동</option><option value="light">화면: 흰 종이</option><option value="warm">화면: 웜페이퍼 (반사 적음)</option><option value="dark">화면: 어둡게</option>
-  </select></label>
-  <button id="bFocus">연주 집중 모드</button>
+  <button id="bFocus" class="focusBtn">집중<span class="long"> 모드</span></button>
  </header>
 
  <div class="ctl" id="ctl">
@@ -30,17 +27,20 @@
    <button id="bStop" class="ic" aria-label="정지" title="정지"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
    <div class="grp mnav">
     <button id="bPrevM" class="ic" aria-label="이전 마디" title="이전 마디 (←)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
-    <label>마디 <input id="mIn" type="number" min="1" value="1" inputmode="numeric"></label><span id="mTot" class="mute">/ 1</span>
+    <label>마디 <input id="mIn" type="number" min="1" value="1" inputmode="numeric" enterkeyhint="go"></label><span id="mTot" class="mute">/ 1</span>
     <button id="bNextM" class="ic" aria-label="다음 마디" title="다음 마디 (→)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
    </div>
    <div class="grp tempo"><label for="bpm">템포</label><input id="bpm" type="range" min="40" max="180" step="1"><output id="bpmOut" for="bpm">80</output><span class="mute">BPM</span></div>
+   <button id="bView" class="setBtn" aria-expanded="true" aria-controls="viewRow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2.2" fill="none"/><circle cx="16" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>설정</button>
+  </div>
+  <div class="panel" id="viewRow">
+  <div class="row practice">
    <div class="seg" id="speed" role="group" aria-label="연습 속도"><button data-v="0.5">50%</button><button data-v="0.7">70%</button><button data-v="1">100%</button></div>
    <button id="bMetro" aria-pressed="false">메트로놈</button>
    <button id="bCount" aria-pressed="true">카운트인</button>
    <div class="grp loop"><button id="bLoop" aria-pressed="false" title="구간 반복 (R)">구간 반복</button><input id="la" type="number" min="1" aria-label="반복 시작 마디"><span class="mute">~</span><input id="lb" type="number" min="1" aria-label="반복 끝 마디"></div>
-   <button id="bView" aria-expanded="true" aria-controls="viewRow">보기 설정</button>
   </div>
-  <div class="row view" id="viewRow">
+  <div class="row view">
    <div class="seg" id="lab" role="group" aria-label="음 이름 표시"><button data-v="ko">계이름</button><button data-v="en">음명</button><button data-v="both">둘 다</button><button data-v="off">끄기</button></div>
    <div class="seg" id="hand" role="group" aria-label="손"><button data-v="B">양손</button><button data-v="R">오른손</button><button data-v="L">왼손</button></div>
    <label class="chk"><input type="checkbox" id="other"> 다른 손 소리</label>
@@ -48,9 +48,13 @@
    <label class="chk"><input type="checkbox" id="fing"> 손가락 번호</label>
    <label class="chk"><input type="checkbox" id="follow"> 자동 스크롤</label>
    <div class="seg"><button id="zOut" aria-label="악보 작게">가-</button><button id="zIn" aria-label="악보 크게">가+</button></div>
+   <label><span class="vh">화면 테마</span><select id="theme" aria-label="화면 테마">
+    <option value="auto">화면: 자동</option><option value="light">화면: 흰 종이</option><option value="warm">화면: 웜페이퍼 (반사 적음)</option><option value="dark">화면: 어둡게</option>
+   </select></label>
    <span class="grow"></span>
    <button id="bCopy">악보 데이터 복사</button>
    <button id="bDel" hidden>이 악보 지우기</button>
+  </div>
   </div>
  </div>
 
@@ -80,7 +84,7 @@
  <form method="dialog" class="dlg">
   <h2 id="impT">사진으로 악보 불러오기</h2>
   <p>악보를 <b>한 페이지씩 정면에서, 밝게</b> 찍어 넣어 주세요. 여러 장이면 넣은 순서대로 이어 붙입니다. Claude가 음표를 읽어 계이름을 붙여요.</p>
-  <label class="drop" id="drop"><input type="file" id="file" accept="image/*" multiple><b>사진 고르기 또는 여기로 끌어다 놓기</b><span>JPG · PNG · WebP, 여러 장 가능</span></label>
+  <label class="drop" id="drop"><input type="file" id="file" accept="image/*,.json,application/json" multiple><b>사진 고르기 또는 여기로 끌어다 놓기</b><span>JPG · PNG · WebP 사진 여러 장, 또는 악보 데이터(.json) 파일</span></label>
   <ol id="thumbs" class="thumbs"></ol>
   <label class="field">제목<input id="tIn" type="text" placeholder="예: 겨울아이" maxlength="60"></label>
   <div class="acts">
@@ -98,6 +102,6 @@
  </form>
 </dialog>
 
-<script type="module" src="js/main.js"></script>
+<script type="module" src="main.js"></script>
 </body>
 </html>

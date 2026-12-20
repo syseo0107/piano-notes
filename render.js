@@ -103,7 +103,7 @@ export function render(svg, sc, o) {
       const innerW = g.x + g.w - S * 1.4 - inner0;
       const onsets = [...new Set(m.notes.map(n => n.s))].sort((a, b) => a - b);
       const xOf = s => inner0 + innerW * (0.5 * onsets.indexOf(s) / Math.max(1, onsets.length) + 0.5 * s / m.beats);
-      if (o.mnum) parts.push(`<text class="mn" x="${r1(g.x + S * 0.3)}" y="${r1(tTop - S * 0.7)}" font-size="${r1(S * 1.15)}">${i + 1}</text>`);
+      if (o.mnum) parts.push(`<text class="mn" x="${r1(g.x + S * 0.3)}" y="${r1(tTop - S * 0.7)}" font-size="${r1(S * 1.35)}">${i + 1}</text>`);
       parts.push(`<line class="bl" x1="${r1(g.x + g.w)}" x2="${r1(g.x + g.w)}" y1="${r1(tTop)}" y2="${r1(bTop + S * 4)}"/>`);
       if (i === sc.measures.length - 1) parts.push(`<rect class="fin" x="${r1(g.x + g.w - S * 0.55)}" y="${r1(tTop)}" width="${r1(S * 0.55)}" height="${r1(bTop + S * 4 - tTop)}"/>`);
       const accState = { R: new Map(), L: new Map() };
@@ -111,7 +111,7 @@ export function render(svg, sc, o) {
         const x = xOf(n.s), st = n.h === 'R' ? tTop : bTop;
         parts.push(drawNote(n, x, st, S, keyA, accState[n.h], vis(n.h)));
         if (vis(n.h)) {
-          if (o.fingers && n.f) parts.push(`<text class="fg h${n.h}" x="${r1(x)}" y="${r1(n.h === 'R' ? tTop + fRowR : bTop + fRowL)}" font-size="${r1(S * 1.25)}" data-id="${n.id}">${n.f}</text>`);
+          if (o.fingers && n.f) parts.push(`<text class="fg h${n.h}" x="${r1(x)}" y="${r1(n.h === 'R' ? tTop + fRowR : bTop + fRowL)}" font-size="${r1(S * 1.4)}" data-id="${n.id}">${n.f}</text>`);
           if (lab !== 'off') parts.push(drawLabels(n, x, n.h === 'R' ? tTop + lbR : bTop + lbL, S, lineH, lab));
         }
       }

@@ -12,10 +12,25 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 };
-const DEF = { labels: 'ko', hand: 'B', other: true, mnum: true, fing: true, follow: true, theme: 'auto', zoom: 1.1, speed: 1, metro: false, countIn: true, view: false, song: 's0' };
+const DEF = { labels: 'ko', hand: 'B', other: true, mnum: true, fing: true, follow: true, theme: 'auto', zoom: innerWidth < 640 ? 0.95 : 1.15, speed: 1, metro: false, countIn: true, view: innerWidth >= 900, song: 's0' };
 const st = { ...DEF, ...store.get('pp-settings', {}) };
 const saveSt = () => store.set('pp-settings', st);
 let lib = store.get('pp-library', []); // [{id, raw, saved}]
+// 저장소에 함께 올려 둔 악보 데이터 파일(같은 폴더). 파일을 추가하면 여기에 한 줄 더 적는다.
+const REPO_SONGS = [{ file: 'winter kid', title: '겨울아이' }];
+const repoRaw = new Map();
+async function loadRepoSongs() {
+  await Promise.all(REPO_SONGS.map(async (x, i) => {
+    try {
+      const r = await fetch(encodeURI(x.file), { cache: 'no-cache' });
+      if (!r.ok) return;
+      const raw = await r.json();
+      raw.title = raw.title || x.title;
+      normalize(raw);
+      repoRaw.set('r' + i, raw);
+    } catch (e) { /* 파일이 없거나 형식이 틀리면 목록에서 뺀다 */ }
+  }));
+}
 
 const player = new Player();
 let sc = null, geo = null, cursor = 0, loop = { on: false, a: 0, b: 0 }, paused = null;
@@ -28,16 +43,22 @@ function songList() {
   const g1 = document.createElement('optgroup'); g1.label = '샘플';
   SAMPLES.forEach((s, i) => g1.append(new Option(s.title, 's' + i)));
   sel.append(g1);
+  if (repoRaw.size) {
+    const g3 = document.createElement('optgroup'); g3.label = '올려 둔 악보';
+    for (const [id, raw] of repoRaw) g3.append(new Option(raw.title, id));
+    sel.append(g3);
+  }
   if (lib.length) {
     const g2 = document.createElement('optgroup'); g2.label = '내 악보 (사진에서 읽음)';
     lib.forEach(e => g2.append(new Option(e.raw.title || '제목 없음', 'u' + e.id)));
     sel.append(g2);
   }
   sel.value = st.song;
-  if (sel.value !== st.song) { st.song = 's0'; sel.value = 's0'; }
+  if (sel.value !== st.song) sel.value = 's0'; // 아직 못 불러온 곡이면 일단 첫 샘플을 보여 준다
 }
 function rawOf(id) {
   if (id[0] === 's') return SAMPLES[+id.slice(1)] || SAMPLES[0];
+  if (id[0] === 'r') return repoRaw.get(id) || SAMPLES[0];
   return lib.find(e => 'u' + e.id === id)?.raw || SAMPLES[0];
 }
 function loadSong(id, keepPhotos = false) {
@@ -47,9 +68,9 @@ function loadSong(id, keepPhotos = false) {
   if (!keepPhotos) { photos = []; showPhotos(false); }
   $('bPhotos').hidden = !photos.length;
   player.load(sc);
-  player.bpm = sc.bpm; $('bpm').value = sc.bpm; $('bpmOut').textContent = sc.bpm;
+  player.bpm = sc.bpm; $('bpm').value = sc.bpm; $('bpmOut').textContent = sc.bpm; bpmFill();
   cursor = 0; paused = null; closePop();
-  setNow('음표나 건반을 누르면 여기에 이름이 나와요 · Space 재생 · ←→ 마디 · R 구간 반복'); keyState.size && lightKeys(new Map());
+  setNow('음표나 건반을 누르면 여기에 이름이 나와요'); keyState.size && lightKeys(new Map());
   loop = { on: false, a: 0, b: Math.min(3, sc.measures.length - 1) };
   player.loop = null;
   $('bDel').hidden = id[0] !== 'u';
@@ -119,7 +140,7 @@ function scrollKeyTo(m, center) {
   const kr = k.getBoundingClientRect(), wr = w.getBoundingClientRect();
   if (center || kr.left < wr.left || kr.right > wr.right) w.scrollLeft += kr.left - wr.left - wr.width / 2 + kr.width / 2;
 }
-$('kb').addEventListener('pointerdown', e => {
+$('kb').addEventListener('click', e => {
   const b = e.target.closest('[data-m]'); if (!b) return;
   const m = +b.dataset.m, p = spellMidi(m, sc.fifths);
   piano(m, ctx().currentTime, 1.2, 0.85);
@@ -162,7 +183,7 @@ function frame() {
     lastM = m; $('mIn').value = m + 1;
     const sys = geo.meas[m]?.sys;
     if (st.follow && sys !== lastSys && sys != null) {
-      const s = geo.systems[sys], w = $('wrap'), head = $('score').offsetTop;
+      const s = geo.systems[sys], w = $('wrap'), head = scoreTop();
       w.scrollTo({ top: Math.max(0, head + s.y - w.clientHeight * 0.18), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
     lastSys = sys;
@@ -186,10 +207,24 @@ function clearHighlights() {
 }
 requestAnimationFrame(frame);
 
+/* ---------- 재생 중 화면 꺼짐 방지 (지원하는 브라우저만) ---------- */
+let wake = null;
+async function keepAwake(on) {
+  try {
+    if (on && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); }
+    else if (!on && wake) { await wake.release(); wake = null; }
+  } catch (e) { wake = null; }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && player.playing) keepAwake(true);
+  if (document.visibilityState === 'hidden' && player.playing) pause(); // 앱 전환 시 소리가 끊겨 박이 어긋나지 않게 일시정지
+});
+
 /* ---------- 재생 컨트롤 ---------- */
 function startBeat() { return paused ?? sc.measures[cursor].start; }
 function play() {
   closePop();
+  keepAwake(true);
   ctx();
   player.metro = st.metro; player.countIn = st.countIn; player.hand = st.hand; player.otherSound = st.other; player.speed = st.speed;
   player.loop = loop.on ? { a: loop.a, b: loop.b } : null;
@@ -197,18 +232,20 @@ function play() {
   player.play(startBeat());
   paused = null; syncUI(); marks();
 }
-function pause() { paused = player.beatNow(); if (player.countingIn()) paused = player.seg.beat; player.stop(); cursor = player.measureAt(paused); syncUI(); marks(); showCount(''); }
-function stop() { player.stop(); paused = null; clearHighlights(); syncUI(); marks(); }
-player.onEnd = () => { paused = null; cursor = 0; clearHighlights(); syncUI(); marks(); };
+function pause() { keepAwake(false); paused = player.beatNow(); if (player.countingIn()) paused = player.seg.beat; player.stop(); cursor = player.measureAt(paused); syncUI(); marks(); showCount(''); }
+function stop() { keepAwake(false); player.stop(); paused = null; clearHighlights(); syncUI(); marks(); }
+player.onEnd = () => { keepAwake(false); paused = null; cursor = 0; clearHighlights(); syncUI(); marks(); };
 function toggle() { player.playing ? pause() : play(); }
 function gotoMeasure(i, restart = true) {
   i = Math.max(0, Math.min(sc.measures.length - 1, i));
   cursor = i; paused = null; $('mIn').value = i + 1;
   if (player.playing && restart) play(); else { marks(); scrollToMeasure(i); }
 }
+// SVG에는 offsetTop이 없어서 스크롤 영역 기준 위치를 직접 계산한다
+function scoreTop() { const w = $('wrap'); return $('score').getBoundingClientRect().top - w.getBoundingClientRect().top + w.scrollTop; }
 function scrollToMeasure(i) {
   const g = geo?.meas[i]; if (!g) return;
-  const s = geo.systems[g.sys], w = $('wrap'), top = $('score').offsetTop + s.y;
+  const s = geo.systems[g.sys], w = $('wrap'), top = scoreTop() + s.y;
   if (top < w.scrollTop || top + s.h > w.scrollTop + w.clientHeight) w.scrollTo({ top: Math.max(0, top - 40) });
 }
 function syncUI() {
@@ -236,7 +273,8 @@ $('bFirst').onclick = () => gotoMeasure(loop.on ? loop.a : 0);
 $('bPrevM').onclick = () => gotoMeasure((player.playing ? player.measureAt(player.beatNow()) : cursor) - 1);
 $('bNextM').onclick = () => gotoMeasure((player.playing ? player.measureAt(player.beatNow()) : cursor) + 1);
 $('mIn').onchange = () => gotoMeasure((+$('mIn').value || 1) - 1);
-$('bpm').oninput = () => { player.rebase(); player.bpm = +$('bpm').value; $('bpmOut').textContent = player.bpm; sc.bpm = player.bpm; };
+$('bpm').oninput = () => { player.rebase(); player.bpm = +$('bpm').value; $('bpmOut').textContent = player.bpm; sc.bpm = player.bpm; bpmFill(); };
+function bpmFill() { const b = $('bpm'); b.style.setProperty('--p', ((b.value - b.min) / (b.max - b.min) * 100) + '%'); }
 $('bpm').onchange = () => persistCurrent();
 $('speed').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; player.rebase(); st.speed = +b.dataset.v; player.speed = st.speed; saveSt(); syncUI(); };
 $('bMetro').onclick = () => { st.metro = !st.metro; player.metro = st.metro; saveSt(); syncUI(); };
@@ -327,6 +365,16 @@ function openPop(id, k, ev) {
   fillPop();
   const pop = $('pop'), w = $('wrap'), r = w.getBoundingClientRect();
   pop.hidden = false;
+  if (innerWidth < 640) { // 휴대폰: 건반 바로 위 하단 시트로 띄우고, 누른 음표가 시트에 가리지 않게 스크롤
+    pop.classList.add('sheet');
+    pop.style.left = pop.style.top = '';
+    pop.style.bottom = (document.querySelector('.dock').offsetHeight + 8) + 'px';
+    const free = pop.getBoundingClientRect().top - 12;
+    if (ev.clientY > free) w.scrollBy({ top: ev.clientY - free + 40 });
+    else if (ev.clientY < r.top + 20) w.scrollBy({ top: ev.clientY - r.top - 60 });
+    return;
+  }
+  pop.classList.remove('sheet'); pop.style.bottom = '';
   let x = ev.clientX - r.left + w.scrollLeft + 12, y = ev.clientY - r.top + w.scrollTop + 16;
   x = Math.min(x, w.scrollLeft + w.clientWidth - pop.offsetWidth - 12);
   if (y + pop.offsetHeight > w.scrollTop + w.clientHeight - 8) y = Math.max(w.scrollTop + 8, ev.clientY - r.top + w.scrollTop - pop.offsetHeight - 16);
@@ -370,6 +418,10 @@ function edit(a, v) {
   else closePop();
   cursor = m;
 }
+// 휴대폰: 설정 시트 밖을 누르면 닫는다
+document.addEventListener('pointerdown', e => {
+  if (innerWidth < 640 && st.view && !e.target.closest('#ctl')) { st.view = false; saveSt(); syncUI(); }
+}, true);
 document.addEventListener('pointerdown', e => { if (!$('pop').hidden && !e.target.closest('#pop') && !e.target.closest('[data-id]')) closePop(); });
 
 /* ---------- 사진 비교 보기 ---------- */
@@ -395,6 +447,7 @@ drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('
 async function addFiles(list) {
   msg('');
   for (const f of [...list]) {
+    if (/\.json$/i.test(f.name) || f.type === 'application/json') { importJSON(await f.text()); return; }
     if (!f.type.startsWith('image/') && !/\.(heic|heif)$/i.test(f.name)) { msg(`${f.name}: 사진 파일이 아니에요.`, true); continue; }
     try { pending.push(await downscale(f)); }
     catch (e) { msg(`${f.name}: ${e.message}`, true); }
@@ -410,7 +463,8 @@ $('thumbs').onclick = e => { const b = e.target.closest('button[data-i]'); if (b
 function msg(t, err) { const m = $('impMsg'); m.textContent = t; m.classList.toggle('err', !!err); }
 samplePromise.then(s => {
   sampler = s;
-  msg(s ? '준비됐어요. 사진을 넣고 “AI로 음표 읽기”를 누르세요. 한 쪽에 30초~1분쯤 걸려요.' : '이 화면에서는 AI 읽기를 쓸 수 없어요. claude.ai에서 이 페이지를 열어 주세요. 아래 “직접 붙여 넣기”는 쓸 수 있어요.', !s);
+  msg(s ? '준비됐어요. 사진을 넣고 “AI로 음표 읽기”를 누르세요. 한 쪽에 30초~1분쯤 걸려요.'
+    : 'AI 사진 읽기는 claude.ai 안에서 열었을 때만 됩니다. 여기서는 Claude에서 만든 악보 데이터(.json) 파일을 넣거나, 아래에 붙여 넣어 불러오세요.', !s);
   thumbs();
 });
 $('bRead').onclick = async () => {
@@ -450,16 +504,17 @@ $('bRead').onclick = async () => {
   }
 };
 $('bAbort').onclick = () => abortCtl?.abort();
-$('bJson').onclick = () => {
+$('bJson').onclick = () => importJSON($('json').value);
+function importJSON(text) {
   try {
-    const raw = parseJSON($('json').value);
+    const raw = parseJSON(text);
     const sc2 = normalize(raw);
     const entry = { id: Date.now().toString(36), raw: toRaw(sc2), saved: Date.now() };
     lib.unshift(entry); store.set('pp-library', lib);
     $('imp').close(); stop(); songList(); $('song').value = 'u' + entry.id; loadSong('u' + entry.id);
     toast('불러왔어요.');
   } catch (e) { msg('불러오지 못했어요: ' + e.message, true); }
-};
+}
 
 let toastT;
 function toast(t, ms = 4000) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, ms); }
@@ -467,3 +522,4 @@ function toast(t, ms = 4000) { const el = $('toast'); el.textContent = t; el.hid
 /* ---------- 시작 ---------- */
 songList();
 loadSong(st.song);
+loadRepoSongs().then(() => { if (!repoRaw.size) return; songList(); if (st.song[0] === 'r' && repoRaw.has(st.song)) loadSong(st.song); });

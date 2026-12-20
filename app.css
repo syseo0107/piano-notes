@@ -1,4 +1,4 @@
-@font-face{font-family:Paperlogy;src:url(../fonts/Paperlogy-7Bold.ttf) format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:Paperlogy;src:url(Paperlogy-7Bold.ttf) format("truetype");font-weight:700;font-display:swap}
 :root{color-scheme:light dark;
  --disp:Paperlogy,Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
  --txt:Pretendard,'Pretendard Variable','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
@@ -17,7 +17,8 @@ html,body{height:100%}
 body{margin:0;background:var(--chrome);color:var(--ink);font:16px/1.5 var(--txt);overflow:hidden;word-break:keep-all}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--cline);background:var(--chrome2);color:var(--cink);padding:6px 14px;font-size:15px;white-space:nowrap}
-button:hover{border-color:#6d7380}
+@media(hover:hover){button:hover{border-color:#6d7380}}
+button,select,input,label,.kb,#score{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:active{transform:translateY(1px)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button[aria-pressed=true]{background:var(--cink);color:var(--chrome);border-color:var(--cink)}
@@ -25,20 +26,23 @@ button[aria-pressed=true]{background:var(--cink);color:var(--chrome);border-colo
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .mute{color:var(--cmute)}
 .grow{flex:1}
-.app{height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+.app{height:100dvh;display:flex;flex-direction:column}
+.app>*{flex:none}.app>.main{flex:1 1 auto;min-height:0}
 
 /* 상단 */
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 12px;color:var(--cink);background:var(--chrome);border-bottom:1px solid var(--cline)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));color:var(--cink);background:var(--chrome);border-bottom:1px solid var(--cline)}
 .top h1{font:700 22px/1.1 var(--disp);margin:0 8px 0 0}
 select{min-height:44px;border-radius:10px;border:1px solid var(--cline);background:var(--chrome2);color:var(--cink);padding:6px 10px;font-size:15px;max-width:min(320px,70vw)}
 .pri{background:var(--now);border-color:var(--now);color:#fff;font-weight:700}
-.pri:hover{background:#0d9149;border-color:#0d9149}
+@media(hover:hover){.pri:hover{background:#0d9149;border-color:#0d9149}}
 
 /* 컨트롤 */
 .ctl{background:var(--chrome);color:var(--cink);padding:4px 12px 6px;border-bottom:1px solid var(--cline)}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 0}
-.view{border-top:1px solid var(--cline);padding-top:8px;margin-top:4px}
-.ctl.closed .view{display:none}
+.panel{border-top:1px solid var(--cline);padding-top:6px;margin-top:4px}
+.ctl.closed .panel{display:none}
+.setBtn{display:inline-flex;align-items:center;gap:6px}.setBtn svg{width:20px;height:20px}
+.setBtn[aria-expanded=true]{background:var(--cink);color:var(--chrome);border-color:var(--cink)}
 .ic{width:44px;padding:0;display:inline-grid;place-items:center}
 .ic svg,.play svg{width:20px;height:20px;fill:currentColor}
 .play{display:inline-flex;align-items:center;gap:8px;background:var(--now);border-color:var(--now);color:#fff;font-weight:700;min-width:104px;justify-content:center}
@@ -46,7 +50,13 @@ select{min-height:44px;border-radius:10px;border:1px solid var(--cline);backgrou
 .grp{display:flex;align-items:center;gap:6px}
 .grp label{display:flex;align-items:center;gap:6px;font-size:15px}
 input[type=number]{width:62px;min-height:44px;border-radius:10px;border:1px solid var(--cline);background:var(--chrome2);color:var(--cink);padding:4px 8px;font-size:16px;text-align:center}
-.tempo input{width:150px;accent-color:var(--now)}
+.tempo input{width:150px;accent-color:var(--now);height:44px}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(var(--now),var(--now)) 0/var(--p,50%) 100% no-repeat,#4a4f5a}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--now);margin-top:-11px}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#4a4f5a}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--now)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--now)}
 .tempo output{font:700 20px var(--disp);min-width:2.2em;text-align:right}
 .seg{display:inline-flex;border:1px solid var(--cline);border-radius:10px;overflow:hidden}
 .seg button{border:0;border-radius:0;min-width:52px}
@@ -105,6 +115,7 @@ input[type=number]{width:62px;min-height:44px;border-radius:10px;border:1px soli
 
 /* 편집 팝오버 */
 .pop{position:absolute;z-index:5;background:var(--chrome);color:var(--cink);border-radius:14px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);width:min(330px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px}
+.pop.sheet{position:fixed;left:8px;right:8px;width:auto;z-index:25;padding-bottom:12px}
 .pop b{font:700 22px var(--disp)}
 .pop .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pop button{min-width:44px;padding:4px 10px}
@@ -112,7 +123,7 @@ input[type=number]{width:62px;min-height:44px;border-radius:10px;border:1px soli
 .pop .hint{font-size:13px;color:var(--cmute)}
 
 /* 건반 */
-.dock{background:var(--chrome);color:var(--cink);border-top:1px solid var(--cline);padding:4px 12px 8px}
+.dock{background:var(--chrome);color:var(--cink);border-top:1px solid var(--cline);padding:4px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .now{min-height:28px;font-size:15px;padding:0 4px 6px;display:flex;gap:12px;align-items:baseline;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .now>span{display:flex;gap:14px;align-items:baseline}
 .now b{font:700 20px var(--disp)}
@@ -123,7 +134,8 @@ input[type=number]{width:62px;min-height:44px;border-radius:10px;border:1px soli
 .kb .w.c{color:#111}
 .kb .w.mid{box-shadow:inset 0 -4px 0 var(--now)}
 .kb .b{position:absolute;top:0;height:62%;background:#141414;border:1px solid #000;border-radius:0 0 5px 5px;z-index:2;min-height:0;padding:0}
-.kb .w:hover{background:#ececea}.kb .b:hover{background:#333}
+.kb .w:active{background:#dcdcd8}.kb .b:active{background:#3a3a3a}
+@media(hover:hover){.kb .w:hover{background:#ececea}.kb .b:hover{background:#333}}
 .kb .on-R{background:#2f78ee!important;color:#fff!important}
 .kb .on-L{background:#e8632f!important;color:#fff!important}
 .kb .on-P{background:var(--now)!important;color:#fff!important}
@@ -165,9 +177,51 @@ textarea{font:14px/1.4 ui-monospace,Menlo,monospace}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
 details[open]{display:flex;flex-direction:column;gap:8px}
 
+/* 태블릿 */
+@media(max-width:1024px){
+ .tempo input{width:120px}
+ .songSel select{max-width:260px}
+}
+/* 휴대폰 */
 @media(max-width:640px){
- .top h1{font-size:18px;width:100%}
- .tempo input{width:110px}
- .ctl{padding:4px 10px}
+ .top{gap:6px}
+ .top h1{display:none}
+ .songSel{flex:1}
+ .songSel select{width:100%;max-width:none}
+ .long{display:none}
+ select,input,textarea{font-size:16px!important}
+ .ctl{padding:4px 10px 6px}
+ .row{gap:6px}
+ #bFirst{display:none}
+ .play{min-width:88px;padding:6px 10px}
+ .mnav label{font-size:0;gap:0}
+ .mnav input{width:52px}
+ .tempo{flex:1 1 220px;order:3}
+ .tempo input{flex:1;width:auto}
+ .tempo label{font-size:14px}
+ .tempo .mute{display:none}
+ .setBtn{order:4}
+ .row.practice .loop{flex:1 1 100%}
+ /* 설정은 악보를 밀어내지 않고 위에 겹쳐 뜨는 시트로 */
+ .ctl{position:relative;z-index:15}
+ .panel{position:absolute;left:0;right:0;top:100%;background:var(--chrome);padding:8px 10px 12px;margin:0;max-height:62dvh;overflow:auto;overscroll-behavior:contain;box-shadow:0 14px 28px rgba(0,0,0,.35);border-bottom:1px solid var(--cline)}
+ .seg button{min-width:44px;padding:6px 10px}
+ .chk{font-size:14px;padding:0 4px}
+ .head{padding:2px 14px 0}
+ .head h2{font-size:22px}
+ .sub{font-size:13px}
+ .now{font-size:14px;min-height:24px;padding-bottom:4px}
+ .now b{font-size:17px}
+ .kb{height:clamp(70px,12vh,110px);min-width:max(100%,calc(var(--nw) * 22px))}
+ .kb .w{font-size:11px;padding-bottom:4px}
+ .toast{bottom:150px}
+ .dlg{padding:16px}
+}
+/* 가로로 눕힌 휴대폰: 악보 영역 확보 */
+@media(max-height:520px) and (orientation:landscape){
+ .head,.top,.now{display:none}
+ .kb{height:56px}
+ button,select{min-height:40px}
+ .ic{width:40px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}

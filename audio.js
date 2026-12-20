@@ -3,6 +3,8 @@ let ac = null, master = null;
 
 export function ctx() {
   if (!ac) {
+    // 아이폰 무음 스위치가 켜져 있어도 소리가 나도록 오디오 세션을 '재생'으로 지정(사파리 16.4+)
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     ac = new (window.AudioContext || window.webkitAudioContext)();
     const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 3;
